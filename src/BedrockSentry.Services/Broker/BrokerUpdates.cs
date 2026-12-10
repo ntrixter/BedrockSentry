@@ -169,6 +169,15 @@ public sealed class BrokerUpdates : IBrokerUpdates
             return BrokerResponse.Refusal($"{identity} is the build running now.");
         }
 
+        // Before the download, and so before the main service drains a single
+        // server: a running build with no updater could never apply what is
+        // staged, and an update found impossible only at apply time has already
+        // taken every server down for nothing (T78).
+        if (!File.Exists(UpdaterIn(current)))
+        {
+            return new BrokerResponse(false, $"The running build has no updater under '{Path.Combine(current, "updater")}'.");
+        }
+
         if (await _source.StageFreshAsync(manifest, ct) is not { } staged || !SamePath(staged, target))
         {
             return new BrokerResponse(false, $"{identity} could not be downloaded, verified and unpacked.");
@@ -259,7 +268,7 @@ public sealed class BrokerUpdates : IBrokerUpdates
     private string? CopyHelper(string previous)
     {
         var source = Path.Combine(previous, "updater");
-        var executable = Path.Combine(source, "BedrockSentry.Updater.exe");
+        var executable = UpdaterIn(previous);
 
         if (!File.Exists(executable))
         {
@@ -282,6 +291,10 @@ public sealed class BrokerUpdates : IBrokerUpdates
 
         return Path.Combine(destination, "BedrockSentry.Updater.exe");
     }
+
+    /// <summary>The updater a build ships, under its version directory.</summary>
+    private static string UpdaterIn(string versionDirectory) =>
+        Path.Combine(versionDirectory, "updater", "BedrockSentry.Updater.exe");
 
     /// <summary>The health wait the plan carries, bounded so a configuration cannot make it zero or endless.</summary>
     public static int HealthTimeoutSeconds(UpdateOptions options) => Seconds(options.HealthTimeout, 30, 600);

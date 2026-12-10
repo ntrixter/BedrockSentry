@@ -42,11 +42,21 @@ public interface IReparseProbe
     /// inclusive, that is a reparse point, or null when none is.
     /// </summary>
     string? FirstReparsePoint(string full);
+
+    /// <summary>What <paramref name="link"/> is, for the refusal; null leaves the general sentence.</summary>
+    string? Describe(string link) => null;
 }
 
 /// <summary>The probe that asks the file system.</summary>
-public sealed class FileSystemReparseProbe : IReparseProbe
+/// <param name="refuseMount">
+/// Null when a reparse point above the folder, never the folder itself, may be passed
+/// through, a volume an administrator mounted in a folder (<c>D128</c>); otherwise what it
+/// is, for the refusal. Null passes none.
+/// </param>
+public sealed class FileSystemReparseProbe(Func<string, string?>? refuseMount = null) : IReparseProbe
 {
+    public string? Describe(string link) => refuseMount?.Invoke(link);
+
     public string? FirstReparsePoint(string full)
     {
         var root = Path.GetPathRoot(full);
@@ -59,7 +69,8 @@ public sealed class FileSystemReparseProbe : IReparseProbe
         {
             var info = new DirectoryInfo(path);
 
-            if (info.Exists && info.Attributes.HasFlag(FileAttributes.ReparsePoint))
+            if (info.Exists && info.Attributes.HasFlag(FileAttributes.ReparsePoint)
+                && !(refuseMount is not null && !string.Equals(path, full, StringComparison.OrdinalIgnoreCase) && refuseMount(path) is null))
             {
                 first = path;
             }
@@ -149,7 +160,13 @@ public static class BrokerPathRules
 
         if (probe.FirstReparsePoint(full) is { } link)
         {
-            return $"'{link}' is a junction or symbolic link, so '{full}' may not be where it appears to be.";
+            if (probe.Describe(link) is { } what)
+            {
+                return $"'{link}' is {what}, so '{full}' may not be where it appears to be.";
+            }
+
+            return $"'{link}' is a junction, a symbolic link or a mount point other than a whole volume an administrator "
+                   + $"mounted there, so '{full}' may not be where it appears to be.";
         }
 
         return null;

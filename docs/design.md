@@ -2998,7 +2998,9 @@ refused.
 `BrokerPathRules` refuses, for a grant, an exclusion or a snapshot: the operating
 system's folders (`D43`), a drive root, Program Files, the install tree and anything
 above it, the data root, anything above it and anything in it, and a path through a
-junction or symbolic link. The one exception inside the data root is a server folder
+junction or symbolic link. A volume mount point above the folder is passed through
+when it mounts a whole volume, the mount manager lists it, and Administrators or
+SYSTEM own it (`D128`); every other reparse point is refused. The one exception inside the data root is a server folder
 under its instances folder, which may be excluded or snapshotted and is refused for
 a grant as unneeded. Spellings that
 would slip past the comparisons are refused outright: a path not starting with a

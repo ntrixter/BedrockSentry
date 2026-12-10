@@ -77,7 +77,7 @@ builder.Services.AddSingleton<IShadowCopyService, ShadowCopyService>();
 builder.Services.AddSingleton<IOrphanInspector, ProcessOrphanInspector>();
 builder.Services.AddSingleton<IDeduplicationReader, WmiVolumeDeduplicationInspector>();
 builder.Services.AddSingleton<IBrokerInstances, ConfiguredBrokerInstances>();
-builder.Services.AddSingleton<IReparseProbe, FileSystemReparseProbe>();
+builder.Services.AddSingleton<IReparseProbe>(new FileSystemReparseProbe(VolumeMountPoints.Refuse));
 builder.Services.AddSingleton<IFolderPin, WindowsFolderPin>();
 builder.Services.AddSingleton<IFolderGrant>(_ => new WindowsFolderGrant(mainService));
 builder.Services.AddSingleton(new BrokerPathContext(
@@ -220,7 +220,7 @@ internal static class BrokerProgram
             var granted = AdministratorGrant.Run(
                 folder,
                 new BrokerPathContext(layout.InstallRoot, paths.DataRoot, paths.Instances, ReservedSystemDirectories.All),
-                new FileSystemReparseProbe(),
+                new FileSystemReparseProbe(VolumeMountPoints.Refuse),
                 new WindowsFolderPin(),
                 new WindowsFolderGrant(mainService),
                 new WindowsAccessListWriter(),

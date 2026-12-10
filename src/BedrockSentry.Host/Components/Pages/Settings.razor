@@ -172,8 +172,8 @@
                the page would look as though nothing had happened while a
                countdown ran in the background. *@
             <p class="update-note">
-                <strong>An update is under way.</strong> Players are being warned and each
-                server is stopping; the service restarts once they are down.
+                <strong>An update is under way.</strong> The new build is checked first;
+                then players are warned, servers stop and the service restarts.
             </p>
         }
         else if (UpdateConfig.CurrentValue.Mode == UpdateMode.Notify)
@@ -216,8 +216,9 @@ else
     <p>No newer build has been seen on the @UpdateConfig.CurrentValue.Channel channel.</p>
 }
 
-@if (Updates.LastFailureReason is { } failure)
+@if (!Updates.IsApplying && Updates.LastFailureReason is { } failure)
 {
+    @* Not while an update runs: the old failure beside "under way" reads as this one's. *@
     @* A rolled-back update is otherwise indistinguishable from one that never
        happened, which is the hardest kind of problem to notice. *@
     <div class="update-failure" role="alert">

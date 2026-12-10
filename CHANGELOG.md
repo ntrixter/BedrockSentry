@@ -17,6 +17,29 @@ a test server you have backups of.
 
 ---
 
+## 0.5.2 — 2026-12-10
+
+### Added
+- A server's folder may sit on a whole volume that an administrator mounted in a folder
+  (a mount point such as `D:\Mounts\Worlds`), as long as Windows lists it as that volume's
+  mount folder and Administrators or SYSTEM own it. Shadow-copy backups copy that volume,
+  not the drive the folder sits on.
+- `SECURITY.md` says how to report a vulnerability privately.
+
+### Changed
+- A junction, symbolic link or other mount point above a server's folder is still refused,
+  and the refusal now says what it is and, for a mount point, which account owns it.
+- While an update runs, the Settings page reads *The new build is checked first; then
+  players are warned, servers stop and the service restarts*, and no longer shows the last
+  failed update's reason beside it.
+
+### Fixed
+- An update whose running build had lost its updater stopped every server, and started
+  them again, before saying it could not go ahead. It is now refused before the download,
+  with every server left running.
+
+---
+
 ## 0.5.1 — 2026-11-24
 
 ### Fixed

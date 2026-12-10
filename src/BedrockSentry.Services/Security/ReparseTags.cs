@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
+using BedrockSentry.Core.Security;
 using Microsoft.Win32.SafeHandles;
 
 namespace BedrockSentry.Services.Security;
@@ -21,7 +22,9 @@ namespace BedrockSentry.Services.Security;
 /// <para>Only <see cref="Dedup"/> on a file is let through. A symbolic link, a junction,
 /// a mount point and every other tag, the ones not known here included, are refused as
 /// before: an unknown tag is a filter whose behaviour nothing here has read, and a
-/// folder never carries the dedup tag.</para>
+/// folder never carries the dedup tag. A folder above the one acted on may be a volume
+/// mount point <see cref="VolumeMountPoints"/> accepts (<c>D128</c>), which
+/// <see cref="LinkAbove"/> passes over.</para>
 /// </remarks>
 public static class ReparseTags
 {
@@ -84,16 +87,33 @@ public static class ReparseTags
     /// its tag; null when none is or one cannot be read (<c>T443</c>). What names the cause
     /// when a path resolves somewhere other than where it was named.
     /// </summary>
+    /// <remarks>
+    /// A volume mount point <see cref="VolumeMountPoints"/> accepts is passed over: it is
+    /// how a whole volume an administrator mounted in a folder is reached, not a link
+    /// (<c>D128</c>). One it does not accept is named with the reason.
+    /// </remarks>
     public static (string Path, string What)? LinkAbove(string full)
     {
         for (var folder = Path.GetDirectoryName(full); folder is not null; folder = Path.GetDirectoryName(folder))
         {
             try
             {
-                if (Why(folder) is { } what)
+                if (Why(folder) is not { } what)
                 {
-                    return (folder, what);
+                    continue;
                 }
+
+                if (OperatingSystem.IsWindows() && VolumeMountPoints.Facts(folder) is { } mount)
+                {
+                    if (VolumeMountRules.Refuse(mount) is { } refused)
+                    {
+                        return (folder, refused);
+                    }
+
+                    continue;
+                }
+
+                return (folder, what);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {

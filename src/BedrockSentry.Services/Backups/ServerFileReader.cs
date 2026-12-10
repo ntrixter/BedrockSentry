@@ -175,6 +175,12 @@ internal static class ServerFileReader
             return null;
         }
 
+        // A whole volume mounted in a folder above it (D128).
+        if (!shadow && VolumeMountPoints.Reached(full, handle) is not null)
+        {
+            return null;
+        }
+
         // T443. A junction on the way is the likelier cause, and its own sentence names it
         // and its tag; the short-name hint only fits when no folder on the way is a link.
         return ReparseTags.LinkAbove(full) is { } above

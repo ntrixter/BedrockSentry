@@ -17,7 +17,10 @@ namespace BedrockSentry.Services.Security;
 /// <para><c>GetFinalPathNameByHandle</c> answers with the object's real name. A path
 /// that reached it some other way (a short 8.3 name, a trailing dot Windows trimmed, a
 /// junction or mount point higher up the path, an object-manager link) answers with a
-/// different name and is refused, so what was checked is what the handle holds.</para>
+/// different name and is refused, so what was checked is what the handle holds. The one
+/// exception is a whole volume an administrator mounted in a folder above it
+/// (<see cref="VolumeMountPoints"/>, <c>D128</c>), whose path by volume GUID is mapped
+/// back through that folder and must then match.</para>
 /// <para>A file with a second hard link is refused: the other name could be anywhere
 /// on the volume, and a list written to one name is written to both.</para>
 /// <para>Shared for reading and writing, never for deleting, so nothing can remove or
@@ -87,23 +90,33 @@ internal static class PinnedHandle
             return $"'{full}' is a hard link: it has {information.NumberOfLinks} names on the volume.";
         }
 
-        if (FinalPathOf(handle) is not { } resolved)
-        {
-            return $"'{full}' could not be resolved: {new Win32Exception().Message}";
-        }
+        var resolved = FinalPathOf(handle);
 
-        if (!string.Equals(
+        if (resolved is not null && string.Equals(
                 Path.TrimEndingDirectorySeparator(resolved),
                 Path.TrimEndingDirectorySeparator(full),
                 StringComparison.OrdinalIgnoreCase))
         {
-            return ReparseTags.LinkAbove(full) is { } above
-                ? $"'{full}' is reached through '{above.Path}', {above.What}."
-                : $"'{full}' is really '{resolved}'. Name it by its own path.";
+            final = resolved;
+            return null;
         }
 
-        final = resolved;
-        return null;
+        // A whole volume mounted in a folder above it (D128): its drive-letter form names
+        // the volume's letter, or none when it has no letter.
+        if (VolumeMountPoints.Reached(full, handle) is { } mounted)
+        {
+            final = mounted;
+            return null;
+        }
+
+        if (ReparseTags.LinkAbove(full) is { } above)
+        {
+            return $"'{full}' is reached through '{above.Path}', {above.What}.";
+        }
+
+        return resolved is null
+            ? $"'{full}' could not be resolved: {new Win32Exception().Message}"
+            : $"'{full}' is really '{resolved}'. Name it by its own path.";
     }
 
     /// <summary>The handle's path in drive-letter form, or null for anything else (a share, a volume GUID).</summary>

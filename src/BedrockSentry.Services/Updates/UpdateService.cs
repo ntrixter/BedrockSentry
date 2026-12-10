@@ -800,10 +800,9 @@ public sealed class UpdateService : BackgroundService
             // The one moment this can strand a machine. Every server is down by
             // now, and the helper — which is what restarts the service and
             // therefore the servers — never ran. Staging only asks
-            // whether the file exists, and the broker copies its helper only
-            // now, so a copy that is quarantined, truncated
-            // by an interrupted staging, or denied execute by policy passes the
-            // pre-flight check and fails here.
+            // whether the running build's updater exists, and the broker copies
+            // it only now, so one removed after staging, quarantined, truncated
+            // or denied execute by policy passes that check and fails here.
             //
             // So put back exactly what the drain took down. The update has not
             // happened and will be retried; an outage that outlives the attempt

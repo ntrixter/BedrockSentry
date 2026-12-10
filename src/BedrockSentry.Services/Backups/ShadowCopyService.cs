@@ -22,11 +22,17 @@ public static class ShadowCopyPaths
     /// <remarks>
     /// Windows requires a trailing separator here — <c>"C:\"</c>, not
     /// <c>"C:"</c> — and answers a bare drive letter with an unhelpful generic
-    /// failure rather than saying so.
+    /// failure rather than saying so. A volume mounted in a folder (<c>D128</c>) is
+    /// that folder, from <see cref="Diagnostics.VolumeSpace.RootOf"/>: the drive letter
+    /// would copy the volume holding the folder, in which the mount point leads back to
+    /// the live volume.
     /// </remarks>
     public static string VolumeRootOf(string fullPath)
     {
-        var root = Path.GetPathRoot(Path.GetFullPath(fullPath));
+        var absolute = Path.GetFullPath(fullPath);
+        var root = absolute.StartsWith(@"\\", StringComparison.Ordinal)
+            ? Path.GetPathRoot(absolute)
+            : Diagnostics.VolumeSpace.RootOf(absolute) ?? Path.GetPathRoot(absolute);
 
         if (string.IsNullOrEmpty(root))
         {
